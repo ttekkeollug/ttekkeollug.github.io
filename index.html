@@ -31,7 +31,7 @@
     --glass-hi: rgba(255, 255, 255, 0.75);
     --chart: rgba(28, 43, 41, 0.13);
     --chart-ink: rgba(28, 43, 41, 0.34);
-    --star-k: #2b2f33;
+    --star-k: #858f9a;
     --foot-text: #e2e7e4;
   }
   :root[data-mode="dark"] {
@@ -55,7 +55,7 @@
     --glass-hi: rgba(255, 255, 255, 0.18);
     --chart: rgba(150, 190, 255, 0.15);
     --chart-ink: rgba(175, 205, 255, 0.45);
-    --star-k: #e2e7e4;
+    --star-k: #cdd4dc;
     --foot-text: #e2e7e4;
   }
 
@@ -256,6 +256,8 @@
   .wk::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
     background: linear-gradient(155deg, var(--glass-hi), rgba(255,255,255,0) 38%); opacity: .6; }
   .wk .ph { border-radius: 10px; }
+  .wk[style*="--mc"] { border: 2px solid var(--mc); box-shadow: var(--glass-shadow), 0 6px 22px color-mix(in srgb, var(--mc) 28%, transparent), inset 0 1px 0 var(--glass-hi); }
+  .polaroid.mc { border: 3px solid var(--mc); box-shadow: var(--shadow), 0 0 0 4px color-mix(in srgb, var(--mc) 18%, transparent); }
   .wk .cap small { color: var(--text-soft); }
 
   /* ── 들어서 옮기기 ── */
@@ -288,7 +290,7 @@
   .sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
   [data-mode="dark"] .sky { background: radial-gradient(circle at 80% 34%, rgba(52, 86, 200, 0.32), transparent 55%); }
   .sky svg { position: absolute; left: 80%; top: 34%; width: min(1150px, 112vw); aspect-ratio: 1; transform: translate(-50%, -50%); overflow: visible; }
-  .chart .rot { animation: spin 360s linear infinite; }
+
   @keyframes spin { to { transform: rotate(360deg); } }
   .chart circle, .chart line, .chart path, .chart ellipse { fill: none; stroke: var(--chart); stroke-width: 1; }
   .chart .dash { stroke-dasharray: 2 6; }
@@ -298,6 +300,9 @@
   .chart .ph { fill: var(--chart-ink); stroke: none; opacity: .55; }
   .chart .tw { fill: var(--chart-ink); stroke: none; }
   .cons line { stroke-width: 1.3; opacity: .55; }
+  @media (max-width: 700px) { .cons text { font-size: 28px; } .cons text .en { font-size: 17px; } }
+  .cons text { font: 700 16px "Gaegu", cursive; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+  .cons text .en { font: 400 10px "Jost", sans-serif; letter-spacing: .22em; }
   .cons .st { transform-box: fill-box; transform-origin: center; animation: twinkle 3.4s ease-in-out infinite; }
   @keyframes twinkle { 0%,100% { opacity: .7; transform: scale(.88); } 50% { opacity: 1; transform: scale(1.08); } }
   @media (max-width: 700px) { .sky svg { left: 86%; top: 14%; width: 150vw; } .sky { opacity: .8; } }
@@ -310,6 +315,7 @@
   footer .fgrid .fs { fill: rgba(150, 190, 255, 0.55); stroke: none; }
   footer .fgrid .fl { stroke: rgba(150, 190, 255, 0.22); stroke-dasharray: none; }
   footer > .row, footer > .copyright { position: relative; }
+
 
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -469,6 +475,20 @@
 <script>
 (() => {
   const C = "https://colab.research.google.com/drive/";
+  /* ── 스텔라이브 멤버 색 (2025 STAR TRAIL 응원봉 순서) ── */
+  window.MEMBERS = [
+    { id: "yuni",    ko: "아야츠노 유니", en: "YUNI",    col: "#8b5cf6", x: 0,    y: 0,    big: true },
+    { id: "hina",    ko: "시라유키 히나", en: "HINA",    col: "#d9ae7e", x: 105,  y: -92 },
+    { id: "tabi",    ko: "아라하시 타비", en: "TABI",    col: "#45b8e8", x: -150, y: -205 },
+    { id: "mashiro", ko: "네네코 마시로", en: "MASHIRO", col: "var(--star-k)", x: -170, y: 118 },
+    { id: "lize",    ko: "아카네 리제",   en: "LIZE",    col: "#c0283c", x: 152,  y: 140 },
+    { id: "shibuki", ko: "텐코 시부키",   en: "SHIBUKI", col: "#a98ff0", x: -48,  y: 250 },
+    { id: "rin",     ko: "아오쿠모 린",   en: "RIN",     col: "#2f5bea", x: -235, y: -45 },
+    { id: "riko",    ko: "유즈하 리코",   en: "RIKO",    col: "#22b981", x: 195,  y: -240 },
+    { id: "nana",    ko: "하나코 나나",   en: "NANA",    col: "#ec5f97", x: 262,  y: 58 }
+  ];
+  const MC = i => window.MEMBERS[i % window.MEMBERS.length].col;
+
   const WORKS = [
     [1, "파이썬을 이용한 단진자 운동 역학 실험", "science"],
     [2, "CNN Implementation using Tensorflow (MNIST)", "ai"],
@@ -518,7 +538,7 @@
     return `<div class="thumb" style="--tint:${c.tint}"><span class="n">${String(w.n).padStart(2, "0")}</span><svg viewBox="0 0 24 24">${c.icon}</svg><span class="tag">${c.label}</span></div>`;
   };
   const card = (w, extra = "", cls = "") =>
-    `<button class="polaroid wk ${cls}" data-n="${w.n}" ${extra}><div class="ph">${thumb(w)}</div><div class="cap">${esc(w.title)}<small>No.${w.n} · ${w.url ? "링크 있음" : "기록"}</small></div></button>`;
+    `<button class="polaroid wk ${cls}" data-n="${w.n}" ${extra}><div class="ph">${thumb(w)}</div><div class="cap">${esc(w.title)}<small>No.${w.n} · ${CAT[w.cat].label}</small></div></button>`;
 
   /* ── 콜라주: 전체 항목을 1번부터 겹쳐서 흩뿌려 배치 ── */
   const collage = document.getElementById("collage");
@@ -526,7 +546,7 @@
   const rnd = (i, k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
   collage.innerHTML = ordered.map((w, i) => {
     const r = (rnd(i, 1) * 14 - 7).toFixed(1), x = Math.round(rnd(i, 2) * 28 - 14), y = Math.round(rnd(i, 3) * 30 - 15);
-    return card(w, `style="--r:${r}deg;left:${x}px;top:${y}px;z-index:${i + 1}"`, "drag");
+    return card(w, `style="--r:${r}deg;left:${x}px;top:${y}px;z-index:${i + 1};--mc:${MC(i)}"`, "drag");
   }).join("");
   document.getElementById("total").textContent = `${WORKS.length} projects ·`;
 
@@ -538,6 +558,7 @@
     idx = (i + list.length) % list.length;
     const w = list[idx];
     ph.innerHTML = thumb(w);
+    const lp = lb.querySelector(".polaroid"); lp.classList.add("mc"); lp.style.setProperty("--mc", MC(ordered.indexOf(w)));
     cap.innerHTML = `${esc(w.title)}<small>No.${w.n} · ${CAT[w.cat].label}</small>`;
     if (w.url) { go.href = w.url; go.textContent = "열어보기 →"; go.removeAttribute("aria-disabled"); }
     else { go.removeAttribute("href"); go.textContent = "링크 준비 중"; go.setAttribute("aria-disabled", "true"); }
@@ -652,18 +673,39 @@
     }
     document.getElementById("chart").innerHTML = `<g class="rot">${g}</g>`;
 
-    /* 색색의 별을 잇는 별자리 */
-    const S = {
-      c:  [0, 0, "#8b5cf6", 30], b: [-235, -45, "#1d4ed8", 13], sk: [-150, -205, "#5ec8f0", 12],
-      k:  [-170, 118, "var(--star-k)", 12], m: [195, -240, "#6ee7a8", 12], pe: [105, -92, "#f0b98a", 11],
-      pk: [262, 58, "#f472a0", 12], r: [152, 140, "#9f1d35", 12], l: [-48, 250, "#c4b5fd", 11]
-    };
-    const links = [["c","b"],["c","pe"],["c","pk"],["c","k"],["b","l"],["sk","r"],["m","pk"],["k","r"]];
-    let c = links.map(([a, z]) => `<line x1="${S[a][0]}" y1="${S[a][1]}" x2="${S[z][0]}" y2="${S[z][1]}" stroke="${S[a][2]}"/>`).join("");
-    Object.values(S).forEach(([x, y, col, sz], i) => {
-      c += `<g transform="translate(${x} ${y})"><path class="st" style="animation-delay:${(i * .37).toFixed(2)}s" fill="${col}" d="${star(sz, .16)}"/>${sz > 20 ? `<path class="st" fill="${col}" opacity=".6" transform="rotate(45)" d="${star(sz*.6, .16)}"/>` : ""}</g>`;
-    });
-    document.getElementById("cons").innerHTML = c;
+    /* 색색의 별을 잇는 별자리 — 멤버 이름과 함께 바깥 링과 반대 방향으로 회전 */
+    const consEl = document.getElementById("cons");
+    const S = window.MEMBERS.map((m, i) => ({ ...m, i, ph: i * 1.7, w: .35 + (i % 4) * .07, ax: 16 + (i % 3) * 6, ay: 12 + (i % 2) * 8, x: m.x, y: m.y }));
+    const K = Object.fromEntries(S.map(m => [m.id, m]));
+    const links = [["yuni","rin"],["yuni","hina"],["yuni","nana"],["yuni","mashiro"],["rin","shibuki"],["tabi","lize"],["riko","nana"],["mashiro","lize"],["tabi","rin"],["riko","hina"]];
+    consEl.innerHTML =
+      links.map(([a, z]) => `<line data-a="${a}" data-z="${z}" stroke="${K[a].col}"/>`).join("") +
+      S.map(m => `<g data-id="${m.id}"><path class="st" style="animation-delay:${(m.i * .37).toFixed(2)}s" fill="${m.col}" d="${star(m.big ? 30 : 12, .16)}"/>` +
+        (m.big ? `<path class="st" fill="${m.col}" opacity=".6" transform="rotate(45)" d="${star(18, .16)}"/>` : "") +
+        `<text x="${m.x > 150 ? -16 : m.big ? 26 : 16}" y="${m.big ? -22 : -12}" text-anchor="${m.x > 150 ? "end" : "start"}" fill="${m.col}">${m.ko}<tspan class="en" x="${m.x > 150 ? -16 : m.big ? 26 : 16}" dy="15">${m.en}</tspan></text></g>`).join("");
+    const gs = Object.fromEntries([...consEl.querySelectorAll("g[data-id]")].map(g => [g.dataset.id, g]));
+    const ls = [...consEl.querySelectorAll("line")];
+    const rot = document.querySelector("#chart .rot");
+    const PERIOD = 180;               /* 한 바퀴 3분 — 바깥 링은 시계 방향, 별자리는 반대 방향 */
+    let run = true;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    new IntersectionObserver(([en]) => { run = en.isIntersecting; if (run && !still) requestAnimationFrame(tick); }).observe(document.getElementById("top"));
+    function place(t) {
+      const deg = (t / PERIOD) * 360, a = -deg * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a); /* 별자리는 링과 반대 방향(반시계) */
+      rot.setAttribute("transform", `rotate(${deg.toFixed(2)})`);
+      S.forEach(m => {
+        m.px = m.x * c - m.y * sn; m.py = m.x * sn + m.y * c;
+        gs[m.id].setAttribute("transform", `translate(${m.px.toFixed(1)} ${m.py.toFixed(1)})`);
+        const right = m.px > 150, tx = right ? -16 : m.big ? 26 : 16, t2 = gs[m.id].querySelector("text");
+        t2.setAttribute("x", tx); t2.setAttribute("text-anchor", right ? "end" : "start"); t2.firstElementChild.setAttribute("x", tx);
+      });
+      ls.forEach(l => { const p = K[l.dataset.a], q = K[l.dataset.z];
+        l.setAttribute("x1", p.px.toFixed(1)); l.setAttribute("y1", p.py.toFixed(1));
+        l.setAttribute("x2", q.px.toFixed(1)); l.setAttribute("y2", q.py.toFixed(1)); });
+    }
+    let el = 0, last = null;   /* 화면 밖에 있던 시간은 건너뛰고 멈췄던 자리에서 이어서 회전 */
+    function tick(now) { if (!run) { last = null; return; } if (last !== null) el += Math.min(now - last, 50) / 1000; last = now; place(el); requestAnimationFrame(tick); }
+    place(0);
 
     /* 푸터 천구 격자 */
     let fg = "";
@@ -674,6 +716,7 @@
     fs.forEach(([x, y], i) => fg += `<path class="fs" transform="translate(${x} ${y})" d="${star(i % 3 ? 4 : 7)}"/>`);
     document.getElementById("fgrid").innerHTML = fg;
   }
+
 
   /* ── 인트로를 지나면 상단 바 등장 ── */
   const bar = document.getElementById("topbar");
