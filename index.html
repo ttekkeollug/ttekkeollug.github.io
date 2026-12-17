@@ -352,12 +352,27 @@
   .vf-zoom-frame, .vf-zoom-shade { position: absolute; top: 0; bottom: 0; left: calc(50% - 50vw); width: 100vw;
     pointer-events: none; clip-path: inset(calc(var(--zt) * var(--z, 1)) 0 calc(var(--zb) * var(--z, 1)) 0); }
   /* 프로필 사진이 곧 프레임: 화면 가득 → 위아래가 줄어들어 띠 모양 (뒤 격자 배경 없음) */
-  .vf-zoom-frame { overflow: hidden; background: #fff; }
+  .vf-zoom-frame { overflow: hidden; background: #3d3b6e; }
   .vf-zoom-frame img { position: absolute; inset: 0; width: 100%; height: 100%;
-    object-fit: cover; object-position: 50% 22%;
+    object-fit: cover; object-position: 50% 40%;
     transform: scale(calc(1 + (1 - var(--z, 1)) * .12)); }
-  .vf-zoom-in > .intro > .polaroid { display: none !important; }   /* 사진은 프레임이 대신 보여줌 */
-  .vf-zoom-shade { background: linear-gradient(180deg, transparent 28%, rgba(10,22,21,.55) 52%, rgba(10,22,21,.9) 100%); }
+  .vf-zoom-in > .intro > .polaroid { display: none !important; }
+  /* 누끼 딴 캐릭터: 프레임 위로 머리가 튀어나오고, 줌아웃과 함께 조금 작아진다 */
+  .vf-zoom-char { position: absolute; top: calc(var(--vfu) * 1.93 + 6px); left: 50%;
+    height: calc(100vh - var(--vfu) * 1.93 - 4vh); width: auto; max-width: none;
+    /* 자리는 그대로, 전체 화면일 때는 조금 작게(80%) 있다가 배경이 줄어들며 지금 크기로 */
+    translate: -38% 0;
+    transform-origin: 50% 55%; transform: scale(calc(.8 + .2 * var(--z, 1)));
+    pointer-events: none; filter: drop-shadow(0 18px 30px rgba(10,20,40,.35)); }
+  @media (min-width: 700px) { .vf-zoom-char { left: 66%; translate: -50% 0; } }
+  /* Works 구간에서는 창문 그림자를 걷어 띠·눈금자 주변에 얼룩진 사각형이 생기지 않게 */
+  .light { transition: opacity .5s ease; }
+  body.vf-works .light { opacity: 0; }   /* 사진은 프레임이 대신 보여줌 */
+  /* 글자 뒤만 어둡게: 왼쪽 아래에서 오른쪽으로 옅어짐 → 캐릭터는 밝게 유지 */
+  .vf-zoom-shade { background: linear-gradient(90deg, rgba(8,14,30,.82) 0%, rgba(8,14,30,.5) 50%, rgba(8,14,30,0) 85%);
+    -webkit-mask-image: linear-gradient(180deg, transparent 38%, #000 66%); mask-image: linear-gradient(180deg, transparent 38%, #000 66%);
+    opacity: var(--z, 1); }   /* 전체 화면일 때는 캐릭터를 어둡게 하지 않음 */
+  .vf-zoom-in .intro > :not(.polaroid) { text-shadow: 0 2px 10px rgba(6,10,24,.7); }
   .vf-zoom-in { position: absolute; inset: 0; }
   .vf-zoom-in > .intro { position: absolute; inset: 0; display: block; margin: 0; text-align: left; }
   .vf-zoom-in > .intro > .polaroid { position: absolute; width: var(--pw); margin: 0;
@@ -373,6 +388,11 @@
     color: rgba(255,255,255,.78); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .vf-zoom-in .intro .chips { justify-content: flex-start; margin-top: 14px; gap: 8px 10px; }
   .vf-zoom-in .intro .chips .tape { font-size: 13px; }
+
+  /* 작업물 사진: 카드 칸을 꽉 채우고, 사진이 있으면 번호·아이콘은 숨긴다(분류 태그는 남김) */
+  .thumb .wimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb.has-img .n, .thumb.has-img svg { display: none; }
+  .thumb.has-img .tag { z-index: 1; }
 
   /* ── Works : 영상의 이미지 콜라주처럼 크기가 다른 카드를 엇갈려 배치 ── */
   .collage.vf-mag {
@@ -513,7 +533,7 @@
   <!-- Works · 활동 내역 -->
   <section id="works">
     <div class="wrap">
-      <div class="vf-zoom" style="height:300vh"><div class="vf-zoom-stage"><div class="vf-zoom-frame" aria-hidden="true"><img src="images/snowhitecat.jpg" alt=""></div><div class="vf-zoom-shade"></div><div class="vf-zoom-in">
+      <div class="vf-zoom" style="height:350vh"><div class="vf-zoom-stage"><div class="vf-zoom-frame" aria-hidden="true"><img src="images/works-sky.gif" alt=""></div><img class="vf-zoom-char" src="images/works-character.png" alt=""><div class="vf-zoom-shade"></div><div class="vf-zoom-in">
       <div class="intro" id="introduce">
         <div class="polaroid">
           <span class="pin"></span>
@@ -615,6 +635,29 @@
   const CREW = window.MEMBERS.filter(m => !m.big);   /* 테두리 색은 멤버만 (가운데 강지 별 제외) */
   const MC = i => CREW[i % CREW.length].col;
 
+  /* ── 작업물 카드 사진 ─────────────────────────────────────────────
+     1) images/works/ 폴더에 사진을 올린다 (jpg·png·webp·gif 모두 가능)
+     2) 아래에 "번호: 경로" 한 줄을 적는다 (앞의 // 를 지우면 켜짐)
+     → 그 번호 카드와 확대 창에 사진이 꽉 차게 나온다.
+     적지 않은 번호나 파일을 못 찾은 경우에는 지금처럼 번호 카드로 보인다. */
+  /* 사진을 못 불러올 때: 파일 하나만 열어 본 경우엔 실제 사이트의 같은 사진을 한 번 더 시도하고,
+     그래도 없으면 사진을 지워 번호 카드로 되돌린다 */
+  window.vfImgErr = img => {
+    const s = img.getAttribute("src") || "";
+    if (!img.dataset.retry && !/^(https?:|data:)/.test(s) && location.hostname !== "ttekkeollug.github.io") {
+      img.dataset.retry = "1";
+      img.src = "https://ttekkeollug.github.io/" + (s.indexOf("./") === 0 ? s.slice(2) : s);
+      return;
+    }
+    if (img.parentNode) img.parentNode.classList.remove("has-img");
+    img.remove();
+  };
+  const WORK_IMG = {
+    // 1: "images/works/01.jpg",
+    // 2: "images/works/02.png",
+    // 3: "images/works/03.webp",
+  };
+
   const WORKS = [
     [1, "파이썬을 이용한 단진자 운동 역학 실험", "science"],
     [2, "CNN Implementation using Tensorflow (MNIST)", "ai"],
@@ -661,7 +704,10 @@
   const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const thumb = w => {
     const c = CAT[w.cat];
-    return `<div class="thumb" style="--tint:${c.tint}"><span class="n">${String(w.n).padStart(2, "0")}</span><svg viewBox="0 0 24 24">${c.icon}</svg><span class="tag">${c.label}</span></div>`;
+    const src = WORK_IMG[w.n];
+    /* 사진이 있으면 사진을 깔고, 불러오지 못하면(아래 vfImgErr) 사진만 지워 번호 카드로 돌아간다 */
+    const img = src ? `<img class="wimg" src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="vfImgErr(this)">` : "";
+    return `<div class="thumb${src ? " has-img" : ""}" style="--tint:${c.tint}">${img}<span class="n">${String(w.n).padStart(2, "0")}</span><svg viewBox="0 0 24 24">${c.icon}</svg><span class="tag">${c.label}</span></div>`;
   };
   const card = (w, extra = "", cls = "") =>
     `<button class="polaroid wk ${cls}" data-n="${w.n}" ${extra}><div class="ph">${thumb(w)}</div><div class="cap">${esc(w.title)}<small>No.${w.n} · ${CAT[w.cat].label}</small></div></button>`;
@@ -855,7 +901,7 @@
   const SITE = 'https://ttekkeollug.github.io/';
   const fix = img => {
     const src = img.getAttribute('src') || '';
-    if (!src || /^(https?:|data:|\/\/)/.test(src) || img.dataset.vfFixed) return;
+    if (!src || /^(https?:|data:|\/\/)/.test(src) || img.dataset.vfFixed || img.classList.contains('wimg')) return;
     img.dataset.vfFixed = '1';
     img.src = SITE + src.replace(/^\.?\//, '');
   };
@@ -994,7 +1040,10 @@
       if (b.zoom && b.zoom.m) {
         const z = b.zoom, m = z.m;
         const zp = -anchors[i] / vh;                       /* 고정된 뒤 내린 거리 (화면 높이 단위) */
-        const e = smooth(clamp((zp - 0.18) / 0.62, 0, 1)); /* 0.18 ~ 0.80 화면: 확대 → 제자리 */
+        /* Works: 검은 화면이 다 걷힌 뒤(0.42) 전체 화면 GIF·캐릭터를 잠깐 보여주고 0.65~1.25 화면에서 줄어듦
+           나머지: 0.18 ~ 0.80 화면에서 확대 → 제자리 */
+        const z0 = z.late ? 0.65 : 0.18, zl = z.late ? 0.6 : 0.62;
+        const e = smooth(clamp((zp - z0) / zl, 0, 1));
         /* 아직 화면 아래(검은 화면이 덮기 전)에서는 확대된 무대가 비치지 않게 숨김 */
         z.stage.style.visibility = tops[i] > vh ? 'hidden' : '';
         if (z.focal) {
@@ -1015,7 +1064,7 @@
         /* 프레임: 화면 가득 → 띠 모양 (사진과 같은 속도로) */
         if (z.host) z.host.style.setProperty('--z', e.toFixed(4));
         /* 제목·설명은 줌아웃이 반쯤(Works 는 거의 끝난 뒤) 진행된 뒤 차례로 */
-        const f0 = z.late ? 0.72 : 0.45;
+        const f0 = z.late ? 0.8 : 0.45;   /* Works: 배경이 줄어드는 동안 글씨가 함께 나타남 */
         z.fades.forEach((el, j) => {
           const k = ease(clamp((zp - f0 - j * 0.07) / 0.32, 0, 1));
           el.style.opacity = k >= 1 ? '' : k.toFixed(3);
@@ -1041,6 +1090,7 @@
       wp = clamp(-wr.top / Math.max(1, wr.height - vh), 0, 1);
     }
     if (vf) vf.classList.toggle('on', vfOn);
+    document.body.classList.toggle('vf-works', vfOn);
     if (strip) {
       const val = 30 + wp * 150;                         /* 30 → 180 */
       strip.style.transform = 'translate3d(0,' + (vh / 2 - val / 2 * TICK).toFixed(1) + 'px,0)';
@@ -1088,7 +1138,7 @@
     const y0 = b.el.getBoundingClientRect().top + scrollY;
     /* 줌업이 끝나고 제목·설명까지 다 보이는 지점으로 */
     const yz = b.zoom ? b.zoom.wrap.getBoundingClientRect().top + scrollY : y0;
-    const dest = b.first ? 0 : b.zoom ? yz + innerHeight * (b.zoom.late ? 1.3 : 1.12) : b.pinned ? y0 + innerHeight * 1.0 : y0 + innerHeight * 0.12;
+    const dest = b.first ? 0 : b.zoom ? yz + innerHeight * (b.zoom.late ? 1.75 : 1.12) : b.pinned ? y0 + innerHeight * 1.0 : y0 + innerHeight * 0.12;
     scrollTo({ top: dest, behavior: 'smooth' });
     history.replaceState(null, '', '#' + id);
   });
