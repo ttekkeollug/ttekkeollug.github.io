@@ -34,30 +34,6 @@
     --star-k: #858f9a;
     --foot-text: #e2e7e4;
   }
-  :root[data-mode="dark"] {
-    --bg: #0b1413;
-    --text: #eef2f1;
-    --text-soft: #9fb0ad;
-    --accent: #68c7c1;
-    --accent-ink: #68c7c1;
-    --accent-soft: rgba(104, 199, 193, 0.18);
-    --hairline: rgba(255, 255, 255, 0.12);
-    --paper: #16211f;
-    --paper-line: rgba(104, 199, 193, 0.10);
-    --sticker: #1c2b29;
-    --tape: rgba(226, 231, 228, 0.92);
-    --shade: rgba(0, 0, 0, 0.35);
-    --shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
-    --foot-bg: #050a09;
-    --glass-bg: rgba(28, 40, 38, 0.38);
-    --glass-border: rgba(255, 255, 255, 0.14);
-    --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-    --glass-hi: rgba(255, 255, 255, 0.18);
-    --chart: rgba(150, 190, 255, 0.15);
-    --chart-ink: rgba(175, 205, 255, 0.45);
-    --star-k: #cdd4dc;
-    --foot-text: #e2e7e4;
-  }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html { scroll-behavior: smooth; }
@@ -66,12 +42,11 @@
     color: var(--text);
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
-    /* 줄 공책 배경 */
+    overflow-x: clip; /* sticky 동작을 위해 hidden→clip */
+    /* 공책 여백선만 남기고 가로줄은 제거 (전환 효과가 또렷하게 보이도록) */
     background-color: var(--bg);
     background-image:
-      linear-gradient(90deg, transparent 0 64px, rgba(104,199,193,0.35) 64px 65px, transparent 65px),
-      repeating-linear-gradient(180deg, transparent 0 31px, var(--paper-line) 31px 32px);
+      linear-gradient(90deg, transparent 0 64px, rgba(104,199,193,0.35) 64px 65px, transparent 65px);
   }
   a { color: inherit; text-decoration: none; }
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
@@ -90,7 +65,6 @@
   .light svg path { fill: var(--shade); }
   @keyframes sway { from { transform: translate(-2%, 0) rotate(0deg); } to { transform: translate(2%, 1%) rotate(1.5deg); } }
   @keyframes leaf { from { transform: rotate(-2deg); } to { transform: rotate(3deg) translateY(1vh); } }
-  [data-mode="dark"] .light { mix-blend-mode: normal; opacity: 0.6; }
 
   /* ── 스티커 텍스트 ── */
   .sticker {
@@ -268,27 +242,11 @@
   .tip { margin-top: 14px; display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; font-family: "Gaegu", cursive; font-size: 17px; color: var(--text-soft); }
   .tip .tape { font-size: 14px; padding: 3px 14px 4px; }
 
-  /* ── 다크 모드 버튼 ── */
-  .theme {
-    position: fixed; right: 18px; bottom: 18px; z-index: 70; width: 50px; height: 50px; border-radius: 50%;
-    display: grid; place-items: center; color: var(--text);
-    background: var(--glass-bg); border: 1px solid var(--glass-border);
-    -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%);
-    box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
-    transition: transform .3s cubic-bezier(.3,1.6,.5,1);
-  }
-  .theme:hover { transform: rotate(-15deg) scale(1.08); }
-  .theme:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  .theme svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .theme .moon { display: none; }
-  [data-mode="dark"] .theme .sun { display: none; }
-  [data-mode="dark"] .theme .moon { display: block; }
 
   /* ── 별자리 차트 하늘 (메인 홈 배경) ── */
   .hero { position: relative; }
   .hero > .sky ~ div { position: relative; z-index: 1; }
   .sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
-  [data-mode="dark"] .sky { background: radial-gradient(circle at 80% 34%, rgba(52, 86, 200, 0.32), transparent 55%); }
   .sky svg { position: absolute; left: 80%; top: 34%; width: min(1150px, 112vw); aspect-ratio: 1; transform: translate(-50%, -50%); overflow: visible; }
 
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -323,13 +281,168 @@
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
   .nametag { position: absolute; left: 5%; top: 2px; z-index: 3; font-size: clamp(20px, 2.6vw, 30px); padding: 4px 20px 7px; --r: -9deg; }
+
+  /* ══ ANANTA 구성: 뷰파인더 UI · 검은 화면 전환 · 잡지형 콜라주 ═══════════ */
+  .sp { position: relative; }
+  .sp > section { position: sticky; top: 0; min-height: 100vh; display: grid; place-items: center; }
+  .sp > section > * { width: 100%; }
+
+  /* 층 순서: 콘텐츠 < 뷰파인더(57) < 검은 화면(58) < 스크롤바(59) < 상단바(60)
+     크기 단위 --u = 원본 모바일 설계(750px 폭)의 1rem. 모바일 52px 안팎, 데스크톱 최대 60px */
+  .vf { position: fixed; inset: 0; z-index: 57; pointer-events: none;
+        --u: clamp(40px, 13.333vw, 60px); --tick: calc(var(--u) * .22846);
+        font-family: "MiSans", "Jost", -apple-system, sans-serif;
+        opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s linear .45s; }
+  .vf.on { opacity: 1; visibility: visible; transition: opacity .45s ease, visibility 0s; }
+  /* 색: 원본(검은 배경) 수치를 밝은 배경에서 같은 대비가 나도록 옮김 */
+  .vf { --vf-tick: rgba(28,43,41,.30); --vf-num: rgba(28,43,41,.45); --vf-val: rgba(28,43,41,.78); --vf-rec: #7d8a87; }
+
+  /* 상단 띠 (원본 .lp-rec-wrapper): 콘텐츠가 이 띠 밑으로 사라진다 */
+  .vf-band { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--u) * 1.93); background: var(--bg); }
+  .vf-top { position: absolute; top: calc(var(--u) * 1.16); left: calc(var(--u) * .55); right: calc(var(--u) * .55);
+            height: calc(var(--u) * .32); display: flex; align-items: center;
+            font-size: calc(var(--u) * .208); color: var(--vf-rec); text-transform: uppercase; letter-spacing: calc(var(--u) * .0026); }
+  .vf-top s { flex: none; width: calc(var(--u) * .16); height: calc(var(--u) * .16); border-radius: 50%;
+              background: #dd353a; text-decoration: none; animation: vfdot 1.05s linear infinite; }
+  .vf-top span { margin-left: calc(var(--u) * .14); }
+  .vf-top b { margin-left: calc(var(--u) * .14); font-weight: 400; letter-spacing: calc(var(--u) * .0468); font-variant-numeric: tabular-nums; }
+  .vf-top em { margin-left: auto; font-style: normal; letter-spacing: calc(var(--u) * .0364); }
+  @keyframes vfdot { 0% { opacity: 1 } 50% { opacity: .15 } 100% { opacity: 1 } }
+
+  /* 왼쪽 눈금자 (원본 .role-ruler) */
+  .vf-ruler { position: absolute; left: 0; top: 0; width: calc(var(--u) * .46); height: 100vh; overflow: hidden; }
+  .vf-strip { position: absolute; left: 0; top: 0; width: 100%; will-change: transform; }
+  .vf-ticks { position: absolute; top: 0; left: calc(var(--u) * -.31); width: calc(var(--u) * .5); height: 100%;
+              background: linear-gradient(to bottom, var(--vf-tick) 0, var(--vf-tick) 1px, transparent 1px) 0 0 / 100% var(--tick); }
+  .vf-strip .nm { position: absolute; left: calc(var(--u) * .43); width: calc(var(--u) * .4); text-align: center;
+                  font-size: calc(var(--u) * .2); line-height: 1; color: var(--vf-num); white-space: nowrap;
+                  transform: rotate(90deg); transform-origin: left top; }
+  .vf-cursor { position: absolute; top: 50%; left: 0; width: calc(var(--u) * .19); height: 1px; margin-top: -.5px; background: #00a2ff; }
+  .vf-value { position: absolute; top: 50%; left: calc(var(--u) * .23); width: calc(var(--u) * .2); height: calc(var(--u) * 1.56);
+              margin-top: calc(var(--u) * -.78); display: flex; align-items: center; justify-content: center; background: var(--bg); }
+  .vf-value span { font-size: calc(var(--u) * .2); line-height: 1; color: var(--vf-val); white-space: nowrap; transform: rotate(90deg); }
+  .vf-mask { position: absolute; left: 0; width: calc(var(--u) * .46); height: calc(var(--u) * 1.56); }
+  .vf-mask.t { top: calc(var(--u) * 1.93); background: linear-gradient(180deg, var(--bg), transparent); }
+  .vf-mask.b { bottom: 0; background: linear-gradient(180deg, transparent, var(--bg)); }
+
+  /* 검은 화면 (섹션 전환) */
+  .vf-curtain { position: fixed; inset: 0; z-index: 58; pointer-events: none;
+                background: #0d0d0d; opacity: 0; }
+
+  /* 오른쪽 : 둥근 사각형 스크롤바 (검은 화면 위에서도 보이게) */
+  .vf-scroll { position: fixed; right: 11px; top: 17%; bottom: 17%; width: 7px; z-index: 59;
+               pointer-events: none; border: 1px solid var(--hairline); border-radius: 99px; }
+  .vf-scroll i { position: absolute; left: 1px; right: 1px; border-radius: 99px;
+                 background: var(--accent-ink); opacity: .55; }
+
+  /* Works 구간은 공책 줄무늬 없이 단색 → 눈금자와 겹쳐 보이지 않고, 상단 띠와 이음새도 없다 */
+  /* 노트 줄 없이 단색 배경 + 마지막 카드가 다 보인 뒤 잠깐 머무는 여백 */
+  #works { background: var(--bg); padding-top: 0; padding-bottom: calc(clamp(80px, 13vh, 150px) + 95vh); }
+
+  /* ── 메인 카테고리 줌업 (Works 소개) — 영상의 캐릭터 소개(캡틴)처럼
+        프로필 사진이 화면 가득 확대된 채 시작 → 어두운 프레임이 띠 모양으로 줄어들며 줌아웃
+        → 사진 윗부분은 프레임 밖으로 튀어나오고, 프레임 아래쪽에 제목·소개·태그가 차례로 ── */
+  .vf-zoom { position: relative; }
+  .vf-zoom-stage { position: sticky; top: 0; height: 100vh;
+    --zt: max(calc(var(--vfu) * 1.93 + 13vh), 28vh);   /* 프레임 위 여백 (뷰파인더 띠 아래) */
+    --zb: 9vh;                                         /* 프레임 아래 여백 */
+    --pw: min(50vw, 30vh, 300px); }                    /* 프로필 사진 폭 */
+  :root { --vfu: clamp(40px, 13.333vw, 60px); }
+  /* --z : 0 = 화면 가득 / 1 = 띠 모양 (스크립트가 없으면 1) */
+  .vf-zoom-frame, .vf-zoom-shade { position: absolute; top: 0; bottom: 0; left: calc(50% - 50vw); width: 100vw;
+    pointer-events: none; clip-path: inset(calc(var(--zt) * var(--z, 1)) 0 calc(var(--zb) * var(--z, 1)) 0); }
+  /* 프로필 사진이 곧 프레임: 화면 가득 → 위아래가 줄어들어 띠 모양 (뒤 격자 배경 없음) */
+  .vf-zoom-frame { overflow: hidden; background: #fff; }
+  .vf-zoom-frame img { position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: 50% 22%;
+    transform: scale(calc(1 + (1 - var(--z, 1)) * .12)); }
+  .vf-zoom-in > .intro > .polaroid { display: none !important; }   /* 사진은 프레임이 대신 보여줌 */
+  .vf-zoom-shade { background: linear-gradient(180deg, transparent 28%, rgba(10,22,21,.55) 52%, rgba(10,22,21,.9) 100%); }
+  .vf-zoom-in { position: absolute; inset: 0; }
+  .vf-zoom-in > .intro { position: absolute; inset: 0; display: block; margin: 0; text-align: left; }
+  .vf-zoom-in > .intro > .polaroid { position: absolute; width: var(--pw); margin: 0;
+    right: 6%; top: max(calc(var(--vfu) * 1.93 + 10px), calc(var(--zt) - var(--pw) * .55)); }
+  .vf-zoom-in > .intro > :not(.polaroid) { position: absolute; left: 24px; right: 24px; bottom: calc(var(--zb) + 22px);
+    max-width: 620px; color: #fff; text-align: left; justify-items: start; }
+  .vf-zoom-in .intro .eyebrow { color: #8fe0da; }
+  .vf-zoom-in .intro h2.big { display: flex; align-items: center; gap: 14px; margin-top: 2px;
+    color: #fff; filter: none; font-size: clamp(48px, 13vw, 88px); }
+  .vf-zoom-in .intro h2.big::before { content: ""; flex: none; width: 5px; height: .72em; border-radius: 1px;
+    background: linear-gradient(180deg, #00a2ff, #68c7c1); }
+  .vf-zoom-in .intro p.body { margin-top: 10px; font-size: clamp(13px, 3.7vw, 16px); line-height: 1.6;
+    color: rgba(255,255,255,.78); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .vf-zoom-in .intro .chips { justify-content: flex-start; margin-top: 14px; gap: 8px 10px; }
+  .vf-zoom-in .intro .chips .tape { font-size: 13px; }
+
+  /* ── Works : 영상의 이미지 콜라주처럼 크기가 다른 카드를 엇갈려 배치 ── */
+  .collage.vf-mag {
+    display: grid; grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-rows: var(--mr, 38px); gap: var(--mg, 14px);
+    grid-auto-flow: row;                         /* 순서를 지키며 채움 */
+    max-width: 760px; margin: 44px auto 0; padding: 0;
+  }
+  .collage.vf-mag .polaroid {
+    --r: 0deg !important; left: 0 !important; top: 0 !important; margin: 0;
+    display: flex; flex-direction: column; min-width: 0; min-height: 0;
+    padding: 8px 8px 0; border-radius: 3px;
+  }
+  .collage.vf-mag .polaroid .ph { flex: 1 1 auto; aspect-ratio: auto; min-height: 0; }
+  .collage.vf-mag .polaroid .cap { flex: none; font-size: 15px; padding: 7px 3px 9px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .collage.vf-mag .polaroid .cap small { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  /* 6장 단위로 반복: 작은 정사각+세로로 긴 → 가로로 넓은 → 꽉 찬 가로 → 세로로 긴+작은 */
+  .collage.vf-mag .polaroid:nth-child(6n+1) { grid-column: 1 / span 4;  grid-row: span 4;  }
+  .collage.vf-mag .polaroid:nth-child(6n+2) { grid-column: 6 / span 6;  grid-row: span 9;  }
+  .collage.vf-mag .polaroid:nth-child(6n+3) { grid-column: 1 / span 11; grid-row: span 6;  }
+  .collage.vf-mag .polaroid:nth-child(6n+4) { grid-column: 1 / span 12; grid-row: span 6;  }
+  .collage.vf-mag .polaroid:nth-child(6n+5) { grid-column: 1 / span 7;  grid-row: span 10; }
+  .collage.vf-mag .polaroid:nth-child(6n)   { grid-column: 9 / span 4;  grid-row: span 4;  }
+  /* 작은 카드는 숫자만 크게 */
+  .collage.vf-mag .polaroid:nth-child(6n+1) .cap small,
+  .collage.vf-mag .polaroid:nth-child(6n)   .cap small,
+  .collage.vf-mag .polaroid:nth-child(6n+1) .thumb svg,
+  .collage.vf-mag .polaroid:nth-child(6n)   .thumb svg,
+  .collage.vf-mag .polaroid:nth-child(6n+1) .thumb .tag,
+  .collage.vf-mag .polaroid:nth-child(6n)   .thumb .tag { display: none; }
+  .collage.vf-mag .thumb .n { font-size: 72px; }
+  .collage.vf-mag .polaroid:nth-child(6n+1) .thumb .n,
+  .collage.vf-mag .polaroid:nth-child(6n)   .thumb .n { font-size: 46px; }
+  .collage.vf-mag .polaroid:hover,
+  .collage.vf-mag .polaroid:focus-visible { filter: none !important; }
+
+  @media (max-width: 760px) {
+    .collage.vf-mag { --mr: 22px; --mg: 10px; margin: 30px 0 0 10px; max-width: none; } /* 눈금자에 안 가리게 */
+    .collage.vf-mag .polaroid { padding: 5px 5px 0; }
+    .collage.vf-mag .polaroid .cap { font-size: 13px; padding: 5px 2px 6px; }
+    .collage.vf-mag .polaroid .cap small { font-size: 10px; }
+    .collage.vf-mag .thumb .n { font-size: 44px; }
+    .collage.vf-mag .polaroid:nth-child(6n+1) .thumb .n,
+    .collage.vf-mag .polaroid:nth-child(6n)   .thumb .n { font-size: 30px; }
+  }
+  /* 모션 최소화 → 고정·전환·뷰파인더 해제 (콜라주 배치는 유지) */
+  @media (prefers-reduced-motion: reduce) {
+    .sp { height: auto !important; }
+    .sp > section { position: static; min-height: 0; display: block; }
+    .vf, .vf-curtain, .vf-scroll { display: none; }
+    .vf-zoom { height: auto !important; }
+    .vf-zoom-stage { position: relative; }
+  }
 </style>
-<script>
-  /* 시스템·브라우저가 다크 모드여도 들어올 때는 항상 라이트로 시작 */
-  document.documentElement.dataset.mode = "light";
-</script>
 </head>
 <body>
+
+  <!-- 카메라 뷰파인더 UI (Works 콜라주 구간에서만 켜짐) -->
+  <div class="vf" id="vf" aria-hidden="true">
+    <div class="vf-band"><div class="vf-top"><s></s><span>REC</span><b id="vfTime">01:17:54</b><em>PIC.</em></div></div>
+    <div class="vf-ruler">
+      <div class="vf-strip" id="vfStrip"><div class="vf-ticks"></div></div>
+      <div class="vf-mask t"></div><div class="vf-mask b"></div>
+      <div class="vf-cursor"></div>
+      <div class="vf-value"><span id="vfVal">30</span></div>
+    </div>
+  </div>
+  <div class="vf-curtain" id="vfCurtain" aria-hidden="true"></div>
+  <div class="vf-scroll" aria-hidden="true"><i id="vfThumb"></i></div>
 
   <!-- 창문 햇살 + 나뭇잎 그림자 -->
   <div class="light" aria-hidden="true">
@@ -355,6 +468,7 @@
   </nav>
 
   <!-- 인트로 -->
+  <div class="sp" data-rec="INTRO" style="height:230vh">
   <section class="hero" id="top">
     <div class="sky" aria-hidden="true"><svg class="chart" id="chart" viewBox="-600 -600 1200 1200"></svg><svg class="cons" id="cons" viewBox="-600 -600 1200 1200"></svg></div>
     <div>
@@ -375,8 +489,10 @@
       </div>
     </div>
   </section>
+  </div>
 
   <!-- College -->
+  <div class="sp" data-rec="COLLEGE" style="height:340vh">
   <section id="college">
     <div class="wrap college">
       <a class="polaroid" href="https://www.hallym.ac.kr/hallym/index.do" target="_blank" rel="noopener">
@@ -392,10 +508,12 @@
       </div>
     </div>
   </section>
+  </div>
 
   <!-- Works · 활동 내역 -->
   <section id="works">
     <div class="wrap">
+      <div class="vf-zoom" style="height:300vh"><div class="vf-zoom-stage"><div class="vf-zoom-frame" aria-hidden="true"><img src="images/snowhitecat.jpg" alt=""></div><div class="vf-zoom-shade"></div><div class="vf-zoom-in">
       <div class="intro" id="introduce">
         <div class="polaroid">
           <span class="pin"></span>
@@ -412,13 +530,15 @@
           </div>
         </div>
       </div>
+      </div></div></div>
 
       <div class="tip" style="margin-top:56px"><span class="total" id="total"></span> 카드를 잡고 끌어서 옮겨 보세요 ✋ <button class="tape" id="tidy" style="--r:2deg">제자리로 정리</button></div>
-      <div class="collage" id="collage"></div>
+      <div class="collage vf-mag" id="collage"></div>
     </div>
   </section>
 
   <!-- Coffee & Token -->
+  <div class="sp" data-rec="COFFEE" style="height:250vh">
   <section id="coffee">
     <div class="wrap coffee">
       <svg class="cup" viewBox="0 0 70 60"><path class="steam" d="M24 6 c-4 5 4 7 0 12 M36 4 c-4 5 4 7 0 12"/><path d="M10 24 h40 v14 c0 10 -8 16 -20 16 s-20 -6 -20 -16 z"/><path d="M50 28 c10 0 10 12 0 12"/></svg>
@@ -433,6 +553,7 @@
       </div>
     </div>
   </section>
+  </div>
 
   <footer>
     <svg class="fgrid" id="fgrid" viewBox="0 0 1200 260" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -454,10 +575,6 @@
     <div class="copyright">© 설하 · Designed 설백색(#E2E7E4) 취람색(#68C7C1)</div>
   </footer>
 
-  <button class="theme" id="themeBtn" aria-label="다크 모드 전환">
-    <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
-    <svg class="moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
-  </button>
 
   <!-- 라이트박스 -->
   <dialog class="lb" id="lb" aria-label="프로젝트 상세">
@@ -634,16 +751,6 @@
     document.querySelectorAll(".drag").forEach(el => { el.style.removeProperty("--dx"); el.style.removeProperty("--dy"); });
   });
 
-  /* ── 다크 모드 버튼 ── */
-  const root = document.documentElement;
-  const themeBtn = document.getElementById("themeBtn");
-  const syncLabel = () => themeBtn.setAttribute("aria-label", root.dataset.mode === "dark" ? "라이트 모드로 전환" : "다크 모드로 전환");
-  syncLabel();
-  themeBtn.addEventListener("click", () => {
-    root.dataset.mode = root.dataset.mode === "dark" ? "light" : "dark";
-    syncLabel();
-  });
-
   /* ── 별자리 차트 하늘 그리기 ── */
   {
     const P = Math.PI / 180, f = n => n.toFixed(1);
@@ -738,6 +845,265 @@
   const bar = document.getElementById("topbar");
   const hero = document.getElementById("top");
   new IntersectionObserver(([en]) => bar.classList.toggle("show", !en.isIntersecting), { threshold: 0.15 }).observe(hero);
+})();
+</script>
+
+<script>
+/* 사진 대체 경로: index.html 만 따로 열어 images 폴더가 없을 때(휴대폰 미리보기 등)
+   깨진 사진을 실제 사이트의 같은 사진으로 바꿔 보여준다. 사이트에서는 원래 경로 그대로 쓰인다. */
+(() => {
+  const SITE = 'https://ttekkeollug.github.io/';
+  const fix = img => {
+    const src = img.getAttribute('src') || '';
+    if (!src || /^(https?:|data:|\/\/)/.test(src) || img.dataset.vfFixed) return;
+    img.dataset.vfFixed = '1';
+    img.src = SITE + src.replace(/^\.?\//, '');
+  };
+  document.querySelectorAll('img').forEach(img => {
+    if (img.complete && img.naturalWidth === 0) fix(img);
+    else img.addEventListener('error', () => fix(img), { once: true });
+  });
+})();
+</script>
+<script>
+/* ── ANANTA 구성: 뷰파인더 · 검은 화면 전환 · 콜라주 초점 ──────────────────
+   · 스크립트가 죽어도 내용은 그대로 보인다(기본 상태가 '보임', 검은 화면은 투명).
+   · 폴라로이드 회전·드래그를 지키려고 transform 은 건드리지 않는다. */
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const $ = id => document.getElementById(id);
+  const vf = $('vf'), strip = $('vfStrip'), valEl = $('vfVal');
+  const thumb = $('vfThumb'), timeEl = $('vfTime'), curtain = $('vfCurtain');
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const ease  = t => 1 - Math.pow(1 - t, 3);
+  const smooth = t => t * t * (3 - 2 * t);
+  const pad   = n => String(n).padStart(2, '0');
+
+  /* 눈금자 (원본 .role-ruler): 눈금 1칸 = 2, 10마다 숫자. 가운데 값이 커서에 온다 */
+  const VMAX = 300;
+  let U = 52, TICK = 11.9;
+  function buildTicks() {
+    if (!strip) return;
+    U = Math.min(60, Math.max(40, innerWidth * 0.13333));
+    TICK = U * 0.22846;
+    strip.style.height = (VMAX / 2 * TICK + TICK) + 'px';
+    let s = '<div class="vf-ticks"></div>';
+    for (let v = 0; v <= VMAX; v += 10) {
+      s += '<span class="nm" style="top:' + (v / 2 * TICK - U * 0.2).toFixed(1) + 'px">' + v + '</span>';
+    }
+    strip.innerHTML = s;
+  }
+
+  /* 화면 단위 블록(고정 섹션 래퍼 + 일반 섹션) — 문서 순서대로 */
+  const blocks = [...document.querySelectorAll('.sp, section')]
+    .filter(el => !(el.tagName === 'SECTION' && el.parentElement.classList.contains('sp')))
+    .map((el, i) => {
+      const pinned = el.classList.contains('sp');
+      const sec = pinned ? el.querySelector(':scope > section') : el;
+      const stage = sec ? sec.querySelector(':scope > *:not(.sky)') : null;
+      return { el, pinned, sec, stage, first: i === 0, kids: stage ? [...stage.children] : [] };
+    }).filter(b => b.sec);
+
+  /* 메인 카테고리 줌업: 대표 이미지(focal)가 화면 가득 확대된 상태로 검은 화면이 걷히고
+     → 제자리로 줌아웃 → 나머지(fade)가 차례로 나타난다. 크기·위치는 무대(stage) 하나만 움직인다 */
+  const ZOOM = {
+    college: { focal: '.polaroid',          fade: '.txt > *' },
+    works:   { noScale: true, fade: '.intro > :not(.polaroid) > *', stage: '.vf-zoom-in', band: true, late: true },
+    coffee:  { focal: '.cup',               fade: ':scope > :not(.cup)' }
+  };
+  blocks.forEach(b => {
+    const c = ZOOM[b.sec.id];
+    if (!c || b.first) return;
+    const stage = c.stage ? b.sec.querySelector(c.stage) : b.stage;
+    const focal = (stage && c.focal) ? stage.querySelector(c.focal) : null;
+    if (!stage || (!focal && !c.noScale)) return;   /* noScale: 확대 없이 프레임만 줄어듦 */
+    b.zoom = {
+      stage, focal, band: !!c.band, late: !!c.late,
+      host: c.stage ? stage.closest('.vf-zoom-stage') : null,   /* 프레임 줄어듦(--z)을 받는 무대 */
+      fades: [...stage.querySelectorAll(c.fade)],
+      wrap: c.stage ? stage.closest('.vf-zoom') : b.el,   /* 고정이 시작되는 기준 요소 */
+      T: [0, 0], m: null
+    };
+    stage.style.transformOrigin = '0 0';
+  });
+
+  /* 변형 없는 상태에서 크기·위치를 재어 둔다 (처음 · 화면 크기 바뀔 때) */
+  function measureZoom() {
+    const vh = innerHeight, vw = document.documentElement.clientWidth;
+    for (const b of blocks) {
+      const z = b.zoom;
+      if (!z) continue;
+      if (!z.focal) { z.m = {}; continue; }
+      z.stage.style.transform = '';
+      z.T = [0, 0];
+      const sr = z.stage.getBoundingClientRect(), fr = z.focal.getBoundingClientRect();
+      const band = z.band ? U * 1.93 : 0;                 /* Works 는 뷰파인더 띠 아래만 쓴다 */
+      const availH = vh - band;
+      const s1 = 1, T1 = [0, 0];                         /* 끝 상태 = 원래 자리 */
+      /* 시작 상태: 대표 이미지 가운데가 화면 가운데에 오도록 크게 확대 */
+      const s0 = clamp(Math.min(vw * 1.3 / fr.width, availH * 1.1 / fr.height), 1.6, 3);
+      z.m = {
+        s0, s1, T1,
+        P: [fr.left + fr.width / 2 - sr.left, fr.top + fr.height / 2 - sr.top],
+        C: [vw / 2, band + availH / 2]
+      };
+    }
+  }
+
+  const cards = [...document.querySelectorAll('#collage .polaroid')];
+
+  const works = document.getElementById('works');
+
+  function frame() {
+    const vh = innerHeight;
+    const FI = vh * 0.55;          /* 검은 화면이 천천히 덮이는 구간 */
+    const FO = vh * 0.42;          /* 검은 화면이 걷히는 구간 */
+    const tops = blocks.map(b => b.el.getBoundingClientRect().top);
+    /* 고정이 시작되는 기준: 줌업 무대가 있으면 그 무대, 고정 섹션이면 래퍼 자신 */
+    const anchors = blocks.map((b, i) => b.zoom ? b.zoom.wrap.getBoundingClientRect().top : tops[i]);
+
+    /* 검은 화면: 다음 블록이 들어오기 직전에 덮이고 → 들어오는 동안 유지 → 고정된 자리에서 걷힘 */
+    let black = 0;
+    for (let i = 1; i < blocks.length; i++) {
+      const t = tops[i], a = anchors[i];
+      /* 고정 무대가 있는 블록은 무대가 화면에 붙은 뒤 제자리에서 걷히고,
+         없는 블록은 머리가 화면 맨 위에 닿기 전에 다 걷힌다 */
+      const off = (blocks[i].pinned || blocks[i].zoom) ? 0 : vh * 0.42;
+      /* 메인 다음 전환은 정지 구간 없이 스크롤 시작과 함께 천천히 어두워진다 */
+      const fi = blocks[i - 1].first ? Math.max(vh * 0.3, blocks[0].el.offsetHeight - vh - 2) : FI;
+      let c;
+      if (t > vh + fi)      c = 0;
+      else if (t > vh)      c = (vh + fi - t) / fi;
+      else if (a > off)     c = 1;
+      else if (a > off - FO) c = 1 - (off - a) / FO;
+      else                  c = 0;
+      c = clamp(c, 0, 1);
+      /* 메인은 첫 스크롤부터 눈에 띄게 어두워지도록 선형, 나머지는 부드러운 곡선 */
+      const e = (blocks[i - 1].first && t > vh) ? c : smooth(c);
+      if (e > black) black = e;
+    }
+    if (curtain) curtain.style.opacity = black.toFixed(3);
+
+    blocks.forEach((b, i) => {
+      /* 다음 블록이 들어오면 이전 블록은 검은 화면 뒤에서 숨김 → 잔상이 남지 않는다 */
+      const next = tops[i + 1];
+      b.sec.style.visibility = (next !== undefined && next < vh - 1) ? 'hidden' : '';
+
+      /* 메인 카테고리 줌업 */
+      if (b.zoom && b.zoom.m) {
+        const z = b.zoom, m = z.m;
+        const zp = -anchors[i] / vh;                       /* 고정된 뒤 내린 거리 (화면 높이 단위) */
+        const e = smooth(clamp((zp - 0.18) / 0.62, 0, 1)); /* 0.18 ~ 0.80 화면: 확대 → 제자리 */
+        /* 아직 화면 아래(검은 화면이 덮기 전)에서는 확대된 무대가 비치지 않게 숨김 */
+        z.stage.style.visibility = tops[i] > vh ? 'hidden' : '';
+        if (z.focal) {
+        const r = z.stage.getBoundingClientRect();
+        /* 변형 전 무대 위치 — 아직 고정 전이면 고정됐을 때의 위치로 계산해서
+           (화면 아래에서 올라오는 동안에는 제 위치에서 함께 올라오게) */
+        const O = [r.left - z.T[0], r.top - z.T[1] - Math.max(0, anchors[i])];
+        const s = m.s0 + (m.s1 - m.s0) * e;
+        const T0 = [m.C[0] - O[0] - m.s0 * m.P[0], m.C[1] - O[1] - m.s0 * m.P[1]];
+        const T = [T0[0] + (m.T1[0] - T0[0]) * e, T0[1] + (m.T1[1] - T0[1]) * e];
+        if (e >= 1 && m.s1 === 1) {
+          z.stage.style.transform = ''; z.T = [0, 0];
+        } else {
+          z.stage.style.transform = 'translate(' + T[0].toFixed(1) + 'px,' + T[1].toFixed(1) + 'px) scale(' + s.toFixed(4) + ')';
+          z.T = T;
+        }
+        }
+        /* 프레임: 화면 가득 → 띠 모양 (사진과 같은 속도로) */
+        if (z.host) z.host.style.setProperty('--z', e.toFixed(4));
+        /* 제목·설명은 줌아웃이 반쯤(Works 는 거의 끝난 뒤) 진행된 뒤 차례로 */
+        const f0 = z.late ? 0.72 : 0.45;
+        z.fades.forEach((el, j) => {
+          const k = ease(clamp((zp - f0 - j * 0.07) / 0.32, 0, 1));
+          el.style.opacity = k >= 1 ? '' : k.toFixed(3);
+        });
+        return;
+      }
+
+      /* 고정 섹션 내용: 검은 화면이 걷히며 제자리에서 차례로 밝아진다 */
+      if (b.pinned && !b.first) {
+        const rc = clamp(-tops[i] / (vh * 0.70), 0, 1);
+        b.kids.forEach((el, j) => {
+          const k = ease(clamp((rc - j * 0.1) / 0.45, 0, 1));
+          el.style.opacity = k >= 1 ? '' : k.toFixed(3);
+        });
+      }
+    });
+
+    /* 뷰파인더: 원본처럼 콜라주(Works) 구간에서만 켜진다 */
+    let vfOn = false, wp = 0;
+    if (works) {
+      const wr = works.getBoundingClientRect();
+      vfOn = wr.top < vh * 0.5 && wr.bottom > vh * 0.5;
+      wp = clamp(-wr.top / Math.max(1, wr.height - vh), 0, 1);
+    }
+    if (vf) vf.classList.toggle('on', vfOn);
+    if (strip) {
+      const val = 30 + wp * 150;                         /* 30 → 180 */
+      strip.style.transform = 'translate3d(0,' + (vh / 2 - val / 2 * TICK).toFixed(1) + 'px,0)';
+      if (valEl) valEl.textContent = Math.round(val);
+    }
+
+    /* 콜라주: 화면 가운데 카드만 밝고, 위아래로 갈수록 어둡게 (영상처럼) */
+    const bandH = vfOn ? U * 1.93 : 0;
+    const mid = bandH + (vh - bandH) / 2;              /* 띠 아래 보이는 영역의 가운데 */
+    if (cards.length) {
+      const floor = 0.86;   /* 가장자리 카드도 충분히 보이도록 살짝만 어둡게 */
+      for (const c of cards) {
+        const r = c.getBoundingClientRect();
+        if (r.bottom < -vh * 0.3 || r.top > vh * 1.3) continue;
+        const d = Math.abs(r.top + r.height / 2 - mid) / (vh / 2);
+        const f = 1 - clamp((d - 0.22) / 0.78, 0, 1);
+        c.style.filter = f >= 0.999 ? '' : 'brightness(' + (floor + (1 - floor) * f).toFixed(3) + ')';
+      }
+    }
+
+    /* 눈금자 · 스크롤바 · 타임코드 */
+    const docH = document.documentElement.scrollHeight - vh;
+    const gp = docH > 0 ? clamp(scrollY / docH, 0, 1) : 0;
+    if (thumb) {
+      const hPct = clamp(vh / document.documentElement.scrollHeight * 100, 8, 60);
+      thumb.style.height = hPct.toFixed(1) + '%';
+      thumb.style.top = ((100 - hPct) * gp).toFixed(2) + '%';
+    }
+    if (timeEl) {                               /* 01:17:54 부터 스크롤만큼 흐른다 */
+      const t = 4674 + Math.round(gp * 150);
+      timeEl.textContent = pad(Math.floor(t / 3600)) + ':' + pad(Math.floor(t / 60) % 60) + ':' + pad(t % 60);
+    }
+  }
+
+  /* 메뉴 링크로 이동할 때 검은 화면 한가운데 멈추지 않도록, 내용이 다 보이는 지점으로 */
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || e.defaultPrevented) return;
+    const id = a.getAttribute('href').slice(1);
+    const tgt = id && document.getElementById(id);
+    if (!tgt) return;
+    const b = blocks.find(x => x.el === tgt || x.el.contains(tgt));
+    if (!b) return;
+    e.preventDefault();
+    const y0 = b.el.getBoundingClientRect().top + scrollY;
+    /* 줌업이 끝나고 제목·설명까지 다 보이는 지점으로 */
+    const yz = b.zoom ? b.zoom.wrap.getBoundingClientRect().top + scrollY : y0;
+    const dest = b.first ? 0 : b.zoom ? yz + innerHeight * (b.zoom.late ? 1.3 : 1.12) : b.pinned ? y0 + innerHeight * 1.0 : y0 + innerHeight * 0.12;
+    scrollTo({ top: dest, behavior: 'smooth' });
+    history.replaceState(null, '', '#' + id);
+  });
+
+  let tick = false;
+  const onScroll = () => {
+    if (tick) return;
+    tick = true;
+    requestAnimationFrame(() => { frame(); tick = false; });
+  };
+  const boot = () => { buildTicks(); measureZoom(); frame(); };
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', boot);
+  addEventListener('load', boot);
+  boot();
 })();
 </script>
 </body>
